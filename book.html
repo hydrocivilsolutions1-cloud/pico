@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookHive - Book Details</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.38.0/tabler-icons.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script defer src="app.js"></script>
+</head>
+
+<body>
+  <script>
+    document.addEventListener('DOMContentLoaded', async function () {
+      initPage()
+      const bookId = getUrlParam('id')
+      if (bookId) {
+        await loadBook(bookId)
+      }
+    })
+
+    async function loadBook(bookId) {
+      const { data: book } = await supabaseClient
+        .from('books')
+        .select('*, categories(name, slug), seller:users(full_name, avatar_url, seller_profiles(*))')
+        .eq('id', bookId)
+        .single()
+
+      if (!book) {
+        showToast('Book not found', 'error')
+        window.location.href = 'index.html'
+        return
+      }
+
+      renderBookDetails(book)
+      loadReviews(book.id, book.average_rating, book.review_count)
+      loadRelatedBooks(book.category_id, bookId)
+      checkCanReview(book.id)
+    }
+
+    function renderBookDetails(book) {
+      document.getElementById('book-title').textContent = book.title
+      document.getElementById('book-author').textContent = book.author
+      document.getElementById('book-category').textContent = book.categories?.name || 'Uncategorized'
+      document.getElementById('book-category').href = 'shop.html?category=' + (book.categories?.slug || '')
+      document.getElementById('book-rating').textContent = '';
+      document.getElementById('book-rating').appendChild(renderStars(book.average_rating || 0))
+      document.getElementById('book-review-count').textContent = '(' + (book.review_count || 0) + ' reviews)'
+      document.getElementById('book-price').textContent = formatPrice(book.price)
+      document.getElementById('book-price').dataset.price = book.price
+      document.getElementById('book-description').textContent = book.description || 'No description available.'
+      document.getElementById('book-isbn').textContent = book.isbn || '-'
+      document.getElementById('book-format-detail').textContent = book.format
+      document.getElementById('book-listed').textContent = formatDate(book.created_at)
+      document.getElementById('book-cover').src = book.cover_url || ''
+
+      // Preview
+      if (book.preview_url) {
+        document.getElementById('preview-section').style.display = 'block'
+        const safeUrl = sanitizeUrl(book.preview_url)
+        if (safeUrl) {
+          document.getElementById('preview-frame').src = safeUrl
+        }
+      }
+
+      // Seller info
+      const seller = book.seller
+      document.getElementById('seller-name').textContent = seller?.full_name || 'Unknown Seller'
+      if (seller?.full_name) {
+        document.getElementById('seller-avatar').textContent = seller.full_name.charAt(0).toUpperCase()
+      }
+      const sellerProfile = seller?.seller_profiles?.[0]
+      document.getElementById('seller-total-books').textContent = sellerProfile?.total_sales || 0
+      document.getElementById('seller-total-sales').textContent = formatPrice(sellerProfile?.total_earned || 0)
+
+      // Store book data for cart
+      window.currentBook = book
+    }
+
+    async function loadReviews(bookId, avgRating, reviewCount) {
+      const container = document.getElementById('reviews-container')
+
+      document.getElementById('avg-rating-display').textContent = '';
+      document.getElementById('avg-rating-display').appendChild(renderStars(avgRating || 0));
+      document.getElementById('avg-rating-text').textContent = `${avgRating || 0} out of 5`
+
+      // Star breakdown
+      const { data: allReviews } = await supabaseClient
+        .from('reviews')
+        .select('rating')
+        .eq('book_id', bookId)
+
+      const starCounts = [0, 0, 0, 0, 0]
+      allReviews?.forEach(r => {
+        if (r.rating >= 1 && r.rating <= 5) starCounts[5 - r.rating]++
+      })
+
+      const totalReviews = allReviews?.length || 0
+      for (let i = 0; i < 5; i++) {
+        const bar = document.getElementById('star-bar-' + (5 - i))
+        const percent = totalReviews > 0 ? (starCounts[i] / totalReviews * 100) : 0
+        bar.style.width = percent + '%'
+        document.getElementById('star-count-' + (5 - i)).textContent = starCounts[i]
+      }
+
+      // Reviews list
+      const reviewsList = document.getElementById('reviews-list')
+      const { data: reviews } = await supabaseClient
+        .from('reviews')
+        .select('*, users(full_name)')
+        .eq('book_id', bookId)
+        .order('created_at', { ascending: false })
+
+      if (!reviews || reviews.length === 0) {
+        const emptyState = document.createElement('div')
+        emptyState.className = 'empty-state'
+
+        const icon = document.createElement('i');
+        icon.className = 'ti ti-message-off empty-icon';
+        const text = document.createElement('p');
+        text.textContent = 'No reviews yet. Be the first to review!';
+
+        emptyState.append(icon, text);
+        reviewsList.appendChild(emptyState)
+      } else {
+        reviewsList.textContent = ''
+        reviews.forEach(review => {
+          const div = document.createElement('div')
+          div.className = 'card mb-2'
+          const initials = (review.users?.full_name || '?').charAt(0).toUpperCase()
+          const userName = review.users?.full_name || 'Anonymous'
+          const starsFragment = renderStars(review.rating)
+          const commentText = review.comment || ''
+          const dateStr = formatDate(review.created_at)
+
+          const flex = document.createElement('div');
+          flex.style.display = 'flex';
+          flex.style.gap = '1rem';
+
+          const avatar = document.createElement('div');
+          avatar.className = 'avatar-placeholder';
+          avatar.textContent = initials;
+
+          const content = document.createElement('div');
+          const header = document.createElement('div');
+          header.style.display = 'flex';
+          header.style.alignItems = 'center';
+          header.style.gap = '0.5rem';
+          header.style.marginBottom = '0.25rem';
+
+          const name = document.createElement('strong');
+          name.className = 'reviewer-name';
+          name.textContent = userName;
+
+          const ratingDiv = document.createElement('div');
+          ratingDiv.className = 'book-rating';
+          ratingDiv.appendChild(starsFragment);
+
+          header.append(name, ratingDiv);
+
+          const comment = document.createElement('p');
+          comment.className = 'review-comment';
+          comment.textContent = commentText;
+
+          const date = document.createElement('small');
+          date.className = 'text-muted review-date';
+          date.textContent = dateStr;
+
+          content.append(header, comment, date);
+          flex.append(avatar, content);
+          div.appendChild(flex);
+          reviewsList.appendChild(div)
+        })
+      }
+    }
+
+    async function checkCanReview(bookId) {
+      const user = await getUser()
+      if (!user) {
+        document.getElementById('review-form').style.display = 'none'
+        document.getElementById('login-to-review').style.display = 'block'
+        return
+      }
+
+      const { data: order } = await supabaseClient
+        .from('order_items')
+        .select('id, orders!inner(buyer_id)')
+        .eq('book_id', bookId)
+        .eq('orders.buyer_id', user.id)
+        .limit(1)
+
+      if (order && order.length > 0) {
+        document.getElementById('review-form').style.display = 'block'
+      } else {
+        document.getElementById('review-form').style.display = 'none'
+        document.getElementById('cannot-review').style.display = 'block'
+      }
+    }
+
+    async function loadRelatedBooks(categoryId, currentBookId) {
+      const { data: books } = await supabaseClient
+        .from('books')
+        .select('*, categories(name)')
+        .eq('category_id', categoryId)
+        .eq('status', 'approved')
+        .neq('id', currentBookId)
+        .limit(4)
+
+      const container = document.getElementById('related-books')
+      if (!books || books.length === 0) {
+        document.getElementById('related-section').style.display = 'none'
+        return
+      }
+
+      container.textContent = ''
+      books.forEach(book => {
+        container.appendChild(createBookCard(book))
+      })
+    }
+
+    function addToCartCurrent() {
+      if (window.currentBook) {
+        addToCart(window.currentBook)
+      }
+    }
+
+    async function submitReview() {
+      const user = await getUser()
+      if (!user) return
+
+      const rating = document.querySelector('input[name="review-rating"]:checked')?.value
+      const comment = document.getElementById('review-comment').value.trim()
+
+      if (!rating) {
+        showToast('Please select a rating', 'error')
+        return
+      }
+
+      const bookId = getUrlParam('id')
+      const { error } = await supabaseClient
+        .from('reviews')
+        .insert({
+          book_id: bookId,
+          user_id: user.id,
+          rating: parseInt(rating),
+          comment: comment
+        })
+
+      if (error) {
+        showToast('Failed to submit review', 'error')
+      } else {
+        showToast('Review submitted!', 'success')
+        document.getElementById('review-form').reset()
+        setTimeout(() => location.reload(), 1500)
+      }
+    }
+  </script>
+
+  <main class="main-content">
+    <div class="max-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+      <!-- Left Column -->
+      <div>
+        <div class="card mb-2">
+          <img id="book-cover" src="" alt="Book cover"
+            style="width: 100%; height: 400px; object-fit: cover; border-radius: 8px;" onerror="handleImageError(this)">
+          <span class="book-badge" id="book-format" style="position: absolute; top: 1rem; right: 1rem;"></span>
+          <button class="btn btn-primary" onclick="addToCartCurrent()" style="width: 100%; margin-top: 1rem;">
+            <i class="ti ti-shopping-cart"></i> Add to Cart
+          </button>
+          <button class="btn btn-outline btn-icon" onclick="toggleWishlist(getUrlParam('id'))"
+            style="width: 100%; margin-top: 0.5rem;">
+            <i class="ti ti-heart"></i> Add to Wishlist
+          </button>
+        </div>
+
+        <!-- Seller Card -->
+        <div class="card">
+          <h4 style="font-family: var(--font-heading); margin-bottom: 1rem;">Seller Information</h4>
+          <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+            <div class="avatar-placeholder" id="seller-avatar" style="width: 50px; height: 50px; font-size: 1.25rem;">
+            </div>
+            <div>
+              <div id="seller-name" style="font-weight: 600;"></div>
+              <small class="text-muted">Total Sales: <span id="seller-total-sales">-</span></small>
+            </div>
+          </div>
+          <a href="#" class="btn btn-outline" style="width: 100%;"
+            onclick="window.location.href='shop.html?seller=' + getUrlParam('id')">
+            <i class="ti ti-store"></i> View Storefront
+          </a>
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div>
+        <h1 id="book-title" class="hero-title" style="color: var(--color-navy);"></h1>
+        <p id="book-author" class="hero-subtitle" style="color: #64748b;"></p>
+        <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem;">
+          <a id="book-category" href="#" class="badge badge-secondary"></a>
+          <div class="book-rating" id="book-rating"></div>
+          <span id="book-review-count" class="text-muted"></span>
+        </div>
+        <div id="book-price" class="book-price" style="font-size: 1.5rem; margin-bottom: 1.5rem;"></div>
+        <p id="book-description" style="margin-bottom: 1.5rem;"></p>
+
+        <div class="card mb-2">
+          <h4 style="font-family: var(--font-heading); margin-bottom: 1rem;">Book Details</h4>
+          <table class="table">
+            <tr>
+              <td>ISBN</td>
+              <td id="book-isbn">-</td>
+            </tr>
+            <tr>
+              <td>Format</td>
+              <td id="book-format-detail">-</td>
+            </tr>
+            <tr>
+              <td>Listed Date</td>
+              <td id="book-listed">-</td>
+            </tr>
+          </table>
+        </div>
+
+        <!-- Preview -->
+        <div id="preview-section" class="card" style="display: none; margin-bottom: 2rem;">
+          <h4 style="font-family: var(--font-heading); margin-bottom: 1rem;">Preview</h4>
+          <iframe id="preview-frame" style="width: 100%; height: 400px;" frameborder="0"></iframe>
+        </div>
+
+        <!-- Reviews -->
+        <div class="card">
+          <h3 style="font-family: var(--font-heading); margin-bottom: 1rem;">Reviews</h3>
+
+          <!-- Star Breakdown -->
+          <div style="margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+              <div class="book-rating" id="avg-rating-display"></div>
+              <span id="avg-rating-text" class="text-muted"></span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+              <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem;">
+                <span style="width: 40px;">5 stars</span>
+                <div style="flex: 1; background: #e2e8f0; height: 8px; border-radius: 4px;">
+                  <div id="star-bar-5" style="background: var(--color-sky); height: 100%; border-radius: 4px;"></div>
+                </div>
+                <span id="star-count-5" style="width: 30px; text-align: right;">0</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem;">
+                <span style="width: 40px;">4 stars</span>
+                <div style="flex: 1; background: #e2e8f0; height: 8px; border-radius: 4px;">
+                  <div id="star-bar-4" style="background: var(--color-sky); height: 100%; border-radius: 4px;"></div>
+                </div>
+                <span id="star-count-4" style="width: 30px; text-align: right;">0</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem;">
+                <span style="width: 40px;">3 stars</span>
+                <div style="flex: 1; background: #e2e8f0; height: 8px; border-radius: 4px;">
+                  <div id="star-bar-3" style="background: var(--color-sky); height: 100%; border-radius: 4px;"></div>
+                </div>
+                <span id="star-count-3" style="width: 30px; text-align: right;">0</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem;">
+                <span style="width: 40px;">2 stars</span>
+                <div style="flex: 1; background: #e2e8f0; height: 8px; border-radius: 4px;">
+                  <div id="star-bar-2" style="background: var(--color-sky); height: 100%; border-radius: 4px;"></div>
+                </div>
+                <span id="star-count-2" style="width: 30px; text-align: right;">0</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem;">
+                <span style="width: 40px;">1 star</span>
+                <div style="flex: 1; background: #e2e8f0; height: 8px; border-radius: 4px;">
+                  <div id="star-bar-1" style="background: var(--color-sky); height: 100%; border-radius: 4px;"></div>
+                </div>
+                <span id="star-count-1" style="width: 30px; text-align: right;">0</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="reviews-container">
+            <div id="reviews-list"></div>
+          </div>
+
+          <div id="login-to-review" style="display: none;">
+            <p><a href="auth.html">Login</a> to leave a review.</p>
+          </div>
+
+          <div id="cannot-review" style="display: none;">
+            <p>You can only review books you've purchased.</p>
+          </div>
+
+          <!-- Review Form -->
+          <div id="review-form"
+            style="display: none; margin-top: 2rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+            <h4 style="font-family: var(--font-heading); margin-bottom: 1rem;">Leave a Review</h4>
+            <form id="review-form-element">
+              <div class="form-group">
+                <label class="form-label">Rating</label>
+                <div style="display: flex; gap: 0.5rem;">
+                  <label><input type="radio" name="review-rating" value="5"> ★★★★☆</label>
+                  <label><input type="radio" name="review-rating" value="4"> ★★★☆☆</label>
+                  <label><input type="radio" name="review-rating" value="3"> ★★☆☆☆</label>
+                  <label><input type="radio" name="review-rating" value="2"> ★☆☆☆☆</label>
+                  <label><input type="radio" name="review-rating" value="1"> ☆☆☆☆☆</label>
+                </div>
+              </div>
+              <div class="form-group">
+                <textarea id="review-comment" class="form-textarea" placeholder="Your review..."></textarea>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="submitReview()">Submit Review</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Related Books -->
+    <section id="related-section" class="section">
+      <h2 class="section-title">Related Books</h2>
+      <div class="grid grid-cols-4" id="related-books"></div>
+    </section>
+  </main>
+</body>
+
+</html>

@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookHive — Support Literacy</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+   <script src="supabase.js"></script>
+   <script src="https://in.paychangu.com/js/popup.js"></script>
+   <script defer src="app.js"></script>
+   <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav class="navbar">
+      <div class="container">
+        <div class="navbar-inner">
+          <a href="index.html" class="logo">Book<span>Hive</span></a>
+          <div class="nav-links">
+            <a href="index.html" class="nav-link">Home</a>
+            <a href="shop.html" class="nav-link">Browse</a>
+            <a href="donate.html" class="nav-link active">Donate</a>
+          </div>
+          <div class="nav-actions">
+            <a href="cart.html" class="cart-btn" aria-label="Cart"><i class="ti ti-shopping-cart"></i> <span class="cart-badge">0</span></a>
+            <a class="btn btn-outline btn-sm" href="auth.html">Login</a>
+            <button class="hamburger" aria-label="Toggle menu">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="shop.html" class="nav-link">Browse</a>
+        <a href="donate.html" class="nav-link">Donate</a>
+        <a href="auth.html" class="nav-link">Login</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-content">
+    <section class="donate-hero">
+      <div class="container">
+        <div class="hero-content">
+          <h1>Support Literacy in Malawi</h1>
+          <p class="hero-subtitle">Your donations help us bring books to readers across the country.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="donate-layout">
+        <div class="card">
+          <div class="section-card-header">
+            <h2>Make a Donation</h2>
+          </div>
+          <div class="section-card-body">
+            <script>
+              let selectedAmount = 1000
+              
+              document.addEventListener('DOMContentLoaded', function() {
+                document.querySelectorAll('.preset-amount').forEach(btn => {
+                  btn.addEventListener('click', function() {
+                    document.querySelectorAll('.preset-amount').forEach(b => {
+                      b.classList.remove('active')
+                      b.classList.remove('btn-primary')
+                      b.classList.add('btn-outline')
+                    })
+                    this.classList.add('active')
+                    this.classList.remove('btn-outline')
+                    this.classList.add('btn-primary')
+                    selectedAmount = parseInt(this.dataset.amount)
+                    document.getElementById('custom-amount').value = ''
+                  })
+                })
+                
+                document.getElementById('custom-amount').addEventListener('input', function() {
+                  if (this.value) {
+                    selectedAmount = parseInt(this.value)
+                    document.querySelectorAll('.preset-amount').forEach(b => {
+                      b.classList.remove('active')
+                      b.classList.remove('btn-primary')
+                      b.classList.add('btn-outline')
+                    })
+                  }
+                })
+              })
+              
+              async function handleDonate() {
+                const btn = document.getElementById('donate-btn')
+                
+                if (!selectedAmount || selectedAmount < 100) {
+                  showToast('Minimum donation is MWK 100', 'error')
+                  return
+                }
+                
+                setLoading(btn, true)
+                
+                try {
+                  const donorName = document.getElementById('donor-name').value.trim()
+                  const message = document.getElementById('donation-message').value.trim()
+                  const anonymous = document.getElementById('anonymous-toggle').checked
+                  const user = await getUser().catch(() => null)
+                  
+                  initiateDonation({
+                    amount: selectedAmount,
+                    email: user?.email || 'donor@bookhive.com',
+                    name: donorName || 'Anonymous',
+                    message: message,
+                    anonymous: anonymous
+                  })
+                } catch (err) {
+                  console.error('Donation error:', err)
+                  showToast('Payment failed. Please try again.', 'error')
+                  setLoading(btn, false)
+                }
+              }
+              
+              function initiateDonation(donation) {
+                if (typeof PaychanguCheckout === 'undefined') {
+                  showToast('Payment provider not loaded. Please refresh the page.', 'error')
+                  return
+                }
+                
+                PaychanguCheckout({
+                  public_key: "pub-live-Bw2q0aHRVXfhpyLcbQkivbI0tmouqbiJ",
+                  tx_ref: "DON-" + Date.now(),
+                  amount: donation.amount,
+                  currency: "MWK",
+                  callback_url: "https://bookhive-malawi.vercel.app/success.html?type=donation",
+                  return_url: "https://bookhive-malawi.vercel.app/success.html?type=donation",
+                  customer: {
+                    email: donation.email,
+                    first_name: donation.name.split(' ')[0] || donation.name,
+                    last_name: donation.name.split(' ').slice(1).join(' ') || ''
+                  },
+                  customization: {
+                    title: "BookHive Donation",
+                    description: "Supporting literacy in Malawi"
+                  },
+                  meta: {
+                    type: "donation",
+                    donor_name: donation.name,
+                    message: donation.message,
+                    anonymous: donation.anonymous
+                  }
+                })
+              }
+              
+              function setLoading(btn, loading) {
+                if (loading) {
+                  btn.disabled = true
+                  btn.innerHTML = '<span class="spinner"></span> Processing...'
+                } else {
+                  btn.disabled = false
+                  btn.innerHTML = 'Donate Now'
+                }
+              }
+            </script>
+            
+            <div class="form-group">
+              <label class="form-label">Preset Amounts (MWK)</label>
+              <div class="preset-amounts">
+                <button type="button" class="btn btn-primary preset-amount active" data-amount="1000">MWK 1,000</button>
+                <button type="button" class="btn btn-outline preset-amount" data-amount="2500">MWK 2,500</button>
+                <button type="button" class="btn btn-outline preset-amount" data-amount="5000">MWK 5,000</button>
+                <button type="button" class="btn btn-outline preset-amount" data-amount="10000">MWK 10,000</button>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label">Custom Amount (MWK)</label>
+              <input type="number" id="custom-amount" class="form-input" placeholder="Enter custom amount">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label">Your Name (Optional)</label>
+              <input type="text" id="donor-name" class="form-input" placeholder="Your name">
+            </div>
+            
+            <div class="form-group">
+              <label class="form-label">Message (Optional)</label>
+              <textarea id="donation-message" class="form-input" style="min-height: 100px;" placeholder="Share why you're supporting us..."></textarea>
+            </div>
+            
+            <div class="form-group">
+              <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" id="anonymous-toggle">
+                <span>Hide my name on donor wall</span>
+              </label>
+            </div>
+            
+            <button class="btn btn-primary btn-lg btn-block" id="donate-btn" onclick="handleDonate()">Donate Now</button>
+          </div>
+        </div>
+
+        <div class="sidebar-cards">
+          <div class="card">
+            <h3>Your Impact</h3>
+            <div class="impact-list">
+              <div class="impact-item">
+                <div class="impact-icon"><i class="ti ti-book"></i></div>
+                <div>
+                  <div class="impact-label">MWK 1,000</div>
+                  <div class="impact-desc">Buys 1 book for a student</div>
+                </div>
+              </div>
+              <div class="impact-item">
+                <div class="impact-icon"><i class="ti ti-package"></i></div>
+                <div>
+                  <div class="impact-label">MWK 5,000</div>
+                  <div class="impact-desc">Stocks a classroom shelf</div>
+                </div>
+              </div>
+              <div class="impact-item">
+                <div class="impact-icon"><i class="ti ti-school"></i></div>
+                <div>
+                  <div class="impact-label">MWK 10,000</div>
+                  <div class="impact-desc">Sponsors a reading club</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Recent Supporters</h3>
+            <div class="supporters-list" id="recent-donors">
+              <div class="skeleton" style="height: 60px; border-radius: 8px; margin-bottom: 0.5rem;"></div>
+              <div class="skeleton" style="height: 60px; border-radius: 8px; margin-bottom: 0.5rem;"></div>
+              <div class="skeleton" style="height: 60px; border-radius: 8px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a href="index.html" class="logo">Book<span>Hive</span></a>
+          <p class="footer-tagline">Knowledge lives here. Your premier marketplace for books in Malawi.</p>
+          <p class="footer-desc">BookHive connects readers with writers and second-hand book sellers across Malawi. Discover, buy, and sell books easily.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Quick Links</h4>
+          <div class="footer-links">
+            <a href="index.html" class="footer-link">Home</a>
+            <a href="shop.html" class="footer-link">Browse Books</a>
+            <a href="donate.html" class="footer-link">Donate</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Categories</h4>
+          <div class="footer-links">
+            <a href="shop.html?category=fiction" class="footer-link">Fiction</a>
+            <a href="shop.html?category=education" class="footer-link">Education</a>
+            <a href="shop.html?category=science" class="footer-link">Science</a>
+            <a href="shop.html?category=business" class="footer-link">Business</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Contact</h4>
+          <div class="footer-links">
+            <a href="https://wa.me/265887942211" class="footer-link">WhatsApp Support</a>
+            <a href="mailto:kambirinyawellington@gmail.com" class="footer-link">Email Us</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2024 BookHive. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    async function loadRecentDonors() {
+      const { data: donations } = await supabaseClient
+        .from('donations')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(6)
+      
+      const container = document.getElementById('recent-donors')
+      container.innerHTML = ''
+      
+      if (donations && donations.length > 0) {
+        donations.forEach(d => {
+          const div = document.createElement('div')
+          div.className = 'supporter-item'
+          div.innerHTML = `
+            <div class="supporter-avatar">${d.anonymous ? 'Anonymous' : (d.donor_name || 'Anonymous').charAt(0)}</div>
+            <div class="supporter-info">
+              <div class="supporter-name">${d.anonymous ? 'Anonymous' : d.donor_name}</div>
+              <div class="supporter-amount">${formatPrice(d.amount)}</div>
+            </div>
+          `
+          container.appendChild(div)
+        })
+      }
+    }
+    
+    loadRecentDonors()
+  </script>
+</body>
+</html>

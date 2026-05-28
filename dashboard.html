@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookHive — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav class="navbar">
+      <div class="container">
+        <div class="navbar-inner">
+          <a href="index.html" class="logo">Book<span>Hive</span></a>
+          <div class="nav-links">
+            <a href="index.html" class="nav-link">Home</a>
+            <a href="shop.html" class="nav-link">Browse</a>
+            <a href="donate.html" class="nav-link">Donate</a>
+          </div>
+          <div class="nav-actions">
+            <a href="cart.html" class="cart-btn" aria-label="Cart"><i class="ti ti-shopping-cart" style="margin-right: 0.25rem;"></i> <span class="cart-badge">0</span></a>
+            <a class="btn btn-outline btn-sm" href="auth.html">Login</a>
+            <button class="hamburger" aria-label="Toggle menu">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="shop.html" class="nav-link">Browse</a>
+        <a href="donate.html" class="nav-link">Donate</a>
+        <a href="auth.html" class="nav-link">Login</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <div class="settings-tabs" id="settings-tabs">
+        <span class="tag">Profile</span>
+        <span class="tag">Security</span>
+        <span class="tag">Notifications</span>
+        <span class="tag">Orders</span>
+        <span class="tag">Listings</span>
+        <span class="tag">Payments</span>
+        <span class="tag">Appearance</span>
+        <span class="tag">Help</span>
+      </div>
+
+      <div class="settings-layout">
+        <aside class="settings-sidebar">
+          <p class="sidebar-heading">Account</p>
+          <nav>
+            <a href="#profile" class="settings-link active" data-section="profile">
+              <span class="slink-icon"><i class="ti ti-user"></i></span> Profile
+            </a>
+            <a href="#security" class="settings-link" data-section="security">
+              <span class="slink-icon"><i class="ti ti-lock"></i></span> Security
+            </a>
+            <a href="#notifications" class="settings-link" data-section="notifications">
+              <span class="slink-icon"><i class="ti ti-bell"></i></span> Notifications
+            </a>
+          </nav>
+          <p class="sidebar-heading">Store</p>
+          <nav>
+            <a href="#orders" class="settings-link" data-section="orders">
+              <span class="slink-icon"><i class="ti ti-shopping-cart"></i></span> My Orders
+            </a>
+            <a href="#listings" class="settings-link" data-section="listings">
+              <span class="slink-icon"><i class="ti ti-book"></i></span> My Listings
+            </a>
+            <a href="#payments" class="settings-link" data-section="payments">
+              <span class="slink-icon"><i class="ti ti-credit-card"></i></span> Payments
+            </a>
+          </nav>
+          <p class="sidebar-heading">Preferences</p>
+          <nav>
+            <a href="#appearance" class="settings-link" data-section="appearance">
+              <span class="slink-icon"><i class="ti ti-palette"></i></span> Appearance
+            </a>
+            <a href="#help" class="settings-link" data-section="help">
+              <span class="slink-icon"><i class="ti ti-help"></i></span> Help & Support
+            </a>
+          </nav>
+        </aside>
+
+        <div class="settings-content">
+          <section class="settings-section active" id="profile">
+            <div class="section-card">
+              <div class="section-card-header">
+                <h2>Profile</h2>
+                <p class="section-card-desc">Manage your public profile and personal information</p>
+              </div>
+              <div class="section-card-body">
+                <div class="profile-header">
+                  <div class="profile-avatar">TA</div>
+                  <div>
+                    <h3 style="margin: 0 0 0.25rem;">Tawonga</h3>
+                    <a href="#" class="btn btn-outline btn-sm">Change Photo</a>
+                  </div>
+                </div>
+                
+                <form style="margin-top: 1.5rem;">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">First Name</label>
+                      <input class="form-input" type="text" value="Tawonga">
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Last Name</label>
+                      <input class="form-input" type="text" value="Chikomeni">
+                    </div>
+                  </div>
+                  
+                  <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      <input class="form-input" type="email" value="tawonga@example.com" disabled>
+                      <span class="tag tag-green">Verified</span>
+                    </div>
+                  </div>
+                  
+                  <div class="form-group">
+                    <label class="form-label">Phone Number</label>
+                    <input class="form-input" type="tel" value="+265 88 794 2211">
+                  </div>
+                  
+                  <div class="form-group">
+                    <label class="form-label">Location / City</label>
+                    <input class="form-input" type="text" value="Lilongwe">
+                  </div>
+                  
+                  <div class="form-group">
+                    <label class="form-label">Bio</label>
+                    <textarea class="form-input" rows="4" placeholder="Tell us about yourself...">Book lover and seller based in Malawi. Passionate about promoting literacy.</textarea>
+                  </div>
+                  
+                  <div style="text-align: right; margin-top: 1.5rem;">
+                    <button class="btn btn-primary" type="submit">Save Changes</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" id="security">
+            <div class="section-card">
+              <div class="section-card-header">
+                <h2>Security</h2>
+                <p class="section-card-desc">Update your password and security settings</p>
+              </div>
+              <div class="section-card-body">
+                <form id="password-form">
+                  <div class="form-group">
+                    <label class="form-label">Current Password</label>
+                    <div class="password-wrapper">
+                      <input class="form-input" type="password" placeholder="••••••••">
+                      <button class="pw-toggle" type="button"><i class="ti ti-eye"></i></button>
+                    </div>
+                  </div>
+                  
+                  <div class="form-group">
+                    <label class="form-label">New Password</label>
+                    <div class="password-wrapper">
+                      <input class="form-input" type="password" placeholder="••••••••" id="new-password">
+                      <button class="pw-toggle" type="button"><i class="ti ti-eye"></i></button>
+                    </div>
+                    <div class="strength-bar">
+                      <div class="strength-fill" id="strength-fill"></div>
+                    </div>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
+                      Strength: <span id="strength-label">Weak</span>
+                    </p>
+                  </div>
+                  
+                  <div class="form-group">
+                    <label class="form-label">Confirm Password</label>
+                    <div class="password-wrapper">
+                      <input class="form-input" type="password" placeholder="••••••••">
+                      <button class="pw-toggle" type="button"><i class="ti ti-eye"></i></button>
+                    </div>
+                  </div>
+                  
+                  <button class="btn btn-primary" type="submit">Change Password</button>
+                </form>
+                
+                <div class="danger-zone" style="margin-top: 2rem;">
+                  <div class="danger-header">Danger Zone</div>
+                  <div class="danger-row">
+                    <div>
+                      <p style="margin: 0; font-weight: 500;">Delete your account permanently</p>
+                      <p style="margin: 0.25rem 0 0; font-size: 0.8rem; color: var(--text-muted);">This action cannot be undone.</p>
+                    </div>
+                    <button class="btn btn-danger btn-sm">Delete Account</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" id="notifications">
+            <div class="section-card">
+              <div class="section-card-header">
+                <h2>Notifications</h2>
+                <p class="section-card-desc">Configure your notification preferences</p>
+              </div>
+              <div class="section-card-body">
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <p class="toggle-title">Purchase notifications</p>
+                    <p class="toggle-desc">Email me when someone buys my book</p>
+                  </div>
+                  <label class="toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+                
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <p class="toggle-title">Message notifications</p>
+                    <p class="toggle-desc">Email me when I receive a message</p>
+                  </div>
+                  <label class="toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+                
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <p class="toggle-title">New arrivals</p>
+                    <p class="toggle-desc">Email me about new books in my categories</p>
+                  </div>
+                  <label class="toggle">
+                    <input type="checkbox">
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+                
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <p class="toggle-title">Order updates</p>
+                    <p class="toggle-desc">Push notifications for order status changes</p>
+                  </div>
+                  <label class="toggle">
+                    <input type="checkbox" checked>
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+                
+                <div class="toggle-row">
+                  <div class="toggle-info">
+                    <p class="toggle-title">Weekly digest</p>
+                    <p class="toggle-desc">A weekly summary of new books and activity</p>
+                  </div>
+                  <label class="toggle">
+                    <input type="checkbox">
+                    <span class="toggle-track"></span>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" id="orders">
+            <div class="section-card">
+              <div class="section-card-header">
+                <h2>My Orders</h2>
+                <p class="section-card-desc">View your purchase history</p>
+              </div>
+              <div class="section-card-body">
+                <div class="desktop-only">
+                  <table class="orders-table">
+                    <thead>
+                      <tr>
+                        <th>Cover</th>
+                        <th>Title & Author</th>
+                        <th>Format</th>
+                        <th>Date</th>
+                        <th>Price</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td><div class="order-cover"></div></td>
+                        <td>
+                          <div class="order-title">Things Fall Apart</div>
+                          <div class="order-author">Chinua Achebe</div>
+                        </td>
+                        <td>Physical</td>
+                        <td>2024-01-15</td>
+                        <td class="order-price">MWK 3,500</td>
+                        <td><span class="tag tag-green">Delivered</span></td>
+                      </tr>
+                      <tr>
+                        <td><div class="order-cover"></div></td>
+                        <td>
+                          <div class="order-title">The Jewel</div>
+                          <div class="order-author">Taonga Mwamburi</div>
+                        </td>
+                        <td>Digital</td>
+                        <td>2024-01-10</td>
+                        <td class="order-price">MWK 1,200</td>
+                        <td><span class="tag tag-amber">Processing</span></td>
+                      </tr>
+                      <tr>
+                        <td><div class="order-cover"></div></td>
+                        <td>
+                          <div class="order-title">English Grammar</div>
+                          <div class="order-author">W. R. D. Hamilton</div>
+                        </td>
+                        <td>Physical</td>
+                        <td>2023-12-20</td>
+                        <td class="order-price">MWK 2,800</td>
+                        <td><span class="tag tag-red">Cancelled</span></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                
+                <div class="mobile-only order-cards">
+                  <div class="order-card">
+                    <div class="order-cover"></div>
+                    <div class="order-info">
+                      <p class="order-title">Things Fall Apart</p>
+                      <p class="order-author">Chinua Achebe</p>
+                      <div class="order-meta">
+                        <span class="tag tag-green">Delivered</span>
+                        <span class="order-price">MWK 3,500</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="order-card">
+                    <div class="order-cover"></div>
+                    <div class="order-info">
+                      <p class="order-title">The Jewel</p>
+                      <p class="order-author">Taonga Mwamburi</p>
+                      <div class="order-meta">
+                        <span class="tag tag-amber">Processing</span>
+                        <span class="order-price">MWK 1,200</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" id="listings">
+            <div class="section-card">
+              <div class="section-card-header">
+                <h2>My Listings</h2>
+                <p class="section-card-desc">Manage your book listings</p>
+              </div>
+              <div class="section-card-body">
+                <div style="margin-bottom: 1rem;">
+                  <button class="btn btn-primary btn-sm">+ Add Listing</button>
+                </div>
+                
+                <div class="books-grid">
+                  <div class="book-card">
+                    <div class="book-cover-area"><i class="ti ti-book"></i></div>
+                    <div class="book-card-body">
+                      <div class="book-rating">
+                        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">☆</span>
+                      </div>
+                      <h3 class="book-title">Things Fall Apart</h3>
+                      <p class="book-author">Chinua Achebe</p>
+                      <div class="book-card-footer">
+                        <span class="book-price">MWK 3,500</span>
+                      </div>
+                    </div>
+                    <div class="book-overlay" style="position: absolute; top: 0; right: 0; padding: 0.5rem; background: rgba(0,0,0,0.5);">
+                      <button class="btn btn-outline btn-sm" style="margin-bottom: 0.25rem;"><i class="ti ti-pencil"></i></button>
+                      <button class="btn btn-danger btn-sm"><i class="ti ti-trash"></i></button>
+                    </div>
+                  </div>
+                  
+                  <div class="book-card">
+                    <div class="book-cover-area"><i class="ti ti-book"></i></div>
+                    <div class="book-card-body">
+                      <div class="book-rating">
+                        <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+                      </div>
+                      <h3 class="book-title">The Jewel</h3>
+                      <p class="book-author">Taonga Mwamburi</p>
+                      <div class="book-card-footer">
+                        <span class="book-price">MWK 1,200</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" id="payments">
+            <div class="section-card">
+              <div class="section-card-header">
+                <h2>Payments</h2>
+                <p class="section-card-desc">Manage payment methods and view transactions</p>
+              </div>
+              <div class="section-card-body">
+                <h3 style="margin-bottom: 1rem;">Saved Payment Methods</h3>
+                <div class="payment-methods">
+                  <div class="payment-method">
+                    <div class="payment-icon"><i class="ti ti-credit-card"></i></div>
+                    <div style="flex: 1;">
+                      <p style="margin: 0; font-weight: 600;">Visa ending in 4242</p>
+                      <p style="margin: 0; font-size: 0.8rem; color: var(--text-muted);">Expires 12/2025</p>
+                    </div>
+                    <a href="#" style="color: var(--red-accent);">Remove</a>
+                  </div>
+                </div>
+                <button class="btn btn-outline" style="margin-top: 1rem;">+ Add Payment Method</button>
+                
+                <h3 style="margin: 2rem 0 1rem;">Transaction History</h3>
+                <table class="orders-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Description</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>2024-01-15</td>
+                      <td>Book purchase</td>
+                      <td>MWK 3,500</td>
+                      <td><span class="tag tag-green">Paid</span></td>
+                    </tr>
+                    <tr>
+                      <td>2024-01-10</td>
+                      <td>Book purchase</td>
+                      <td>MWK 1,200</td>
+                      <td><span class="tag tag-green">Paid</span></td>
+                    </tr>
+                    <tr>
+                      <td>2023-12-20</td>
+                      <td>Donation</td>
+                      <td>MWK 5,000</td>
+                      <td><span class="tag tag-green">Paid</span></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" id="appearance">
+            <div class="section-card">
+              <div class="section-card-header">
+                <h2>Appearance</h2>
+                <p class="section-card-desc">Customize the look and feel</p>
+              </div>
+              <div class="section-card-body">
+                <h3 style="margin-bottom: 1rem;">Theme</h3>
+                <div class="theme-cards">
+                  <div class="theme-card active">
+                    <div class="theme-preview dark-preview"></div>
+                    <div class="theme-card-footer">
+                      <span>Dark</span>
+                      <span class="theme-check">✓</span>
+                    </div>
+                  </div>
+                  <div class="theme-card">
+                    <div class="theme-preview light-preview"></div>
+                    <div class="theme-card-footer">
+                      <span>Light</span>
+                    </div>
+                  </div>
+                  <div class="theme-card">
+                    <div class="theme-preview system-preview"></div>
+                    <div class="theme-card-footer">
+                      <span>System</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <h3 style="margin: 1.5rem 0 1rem;">Font Size</h3>
+                <div class="filter-pills">
+                  <span class="filter-pill active">Small</span>
+                  <span class="filter-pill">Medium</span>
+                  <span class="filter-pill">Large</span>
+                </div>
+                
+                <h3 style="margin: 1.5rem 0 1rem;">Language</h3>
+                <select class="form-input lang-select">
+                  <option>English</option>
+                  <option>Chichewa</option>
+                  <option>French</option>
+                  <option>Portuguese</option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" id="help">
+            <div class="section-card">
+              <div class="section-card-header">
+                <h2>Help & Support</h2>
+                <p class="section-card-desc">Get assistance and provide feedback</p>
+              </div>
+              <div class="section-card-body">
+                <div class="help-row">
+                  <div>
+                    <p class="help-title"><i class="ti ti-message"></i> Chat with us on WhatsApp</p>
+                    <p class="help-desc">Get direct support from our team</p>
+                  </div>
+                  <button class="btn btn-primary btn-sm">Open WhatsApp</button>
+                </div>
+                
+                <div class="help-row">
+                  <div>
+                    <p class="help-title"><i class="ti ti-mail"></i> Email support</p>
+                    <p class="help-desc">support@bookhive.mw</p>
+                  </div>
+                  <button class="btn btn-outline btn-sm">Send Email</button>
+                </div>
+                
+                <div class="help-row">
+                  <div>
+                    <p class="help-title"><i class="ti ti-book"></i> Browse FAQs</p>
+                    <p class="help-desc">Find answers to common questions</p>
+                  </div>
+                  <button class="btn btn-outline btn-sm">View FAQs</button>
+                </div>
+                
+                <div class="feedback-card">
+                  <h3>Send us feedback</h3>
+                  <textarea class="form-input" style="min-height: 100px;" placeholder="Tell us what you think…"></textarea>
+                  <button class="btn btn-primary btn-sm" style="margin-top: 1rem;">Submit Feedback</button>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a href="index.html" class="logo">Book<span>Hive</span></a>
+          <p class="footer-tagline">Knowledge lives here. Your premier marketplace for books in Malawi.</p>
+          <p class="footer-desc">BookHive connects readers with writers and second-hand book sellers across Malawi. Discover, buy, and sell books easily.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Quick Links</h4>
+          <div class="footer-links">
+            <a href="index.html" class="footer-link">Home</a>
+            <a href="shop.html" class="footer-link">Browse Books</a>
+            <a href="donate.html" class="footer-link">Donate</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Categories</h4>
+          <div class="footer-links">
+            <a href="shop.html?category=fiction" class="footer-link">Fiction</a>
+            <a href="shop.html?category=education" class="footer-link">Education</a>
+            <a href="shop.html?category=science" class="footer-link">Science</a>
+            <a href="shop.html?category=business" class="footer-link">Business</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Contact</h4>
+          <div class="footer-links">
+            <a href="https://wa.me/265887942211" class="footer-link">WhatsApp Support</a>
+            <a href="mailto:kambirinyawellington@gmail.com" class="footer-link">Email Us</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2024 BookHive. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

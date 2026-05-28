@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookHive — Your Cart</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+   <script src="supabase.js"></script>
+   <script src="https://in.paychangu.com/js/popup.js"></script>
+   <script defer src="app.js"></script>
+   <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav class="navbar">
+      <div class="container">
+        <div class="navbar-inner">
+          <a href="index.html" class="logo">Book<span>Hive</span></a>
+          <div class="nav-links">
+            <a href="index.html" class="nav-link">Home</a>
+            <a href="shop.html" class="nav-link">Browse</a>
+            <a href="donate.html" class="nav-link">Donate</a>
+          </div>
+          <div class="nav-actions">
+            <a class="btn btn-outline btn-sm" href="auth.html">Login</a>
+            <button class="hamburger" aria-label="Toggle menu">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="shop.html" class="nav-link">Browse</a>
+        <a href="donate.html" class="nav-link">Donate</a>
+        <a href="auth.html" class="nav-link">Login</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <h1 class="hero-title">Your Cart</h1>
+      
+      <div class="browse-layout">
+        <div class="results-area">
+          <div id="cart-items"></div>
+          
+          <div id="cart-empty" class="empty-state" style="display: none;">
+            <i class="ti ti-shopping-cart-off empty-icon"></i>
+            <h3>Your cart is empty</h3>
+            <p>Browse books and add them to your cart.</p>
+            <a href="shop.html" class="btn btn-primary mt-2">Shop Now</a>
+          </div>
+        </div>
+        
+        <div id="checkout-section" class="settings-sidebar">
+          <div class="section-card">
+            <h2>Order Summary</h2>
+            <div class="section-card-body">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>Subtotal</span>
+                <span id="cart-subtotal">MWK 0</span>
+              </div>
+              
+              <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem;">
+                <span>Donation (optional)</span>
+                <span id="cart-donation">MWK 0</span>
+              </div>
+              
+              <div style="margin: 1rem 0; padding-top: 1rem; border-top: 1px solid var(--border-subtle);">
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                  <input type="checkbox" id="donation-toggle" onchange="updateTotals()">
+                  <span>Add MWK 500 donation to support literacy</span>
+                </label>
+              </div>
+              
+              <div style="display: flex; justify-content: space-between; font-size: 1.25rem; margin-bottom: 1rem;">
+                <strong>Total</strong>
+                <strong id="cart-total" style="color: var(--sky-400);">MWK 0</strong>
+              </div>
+              
+              <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1rem;">
+                <i class="ti ti-info-circle"></i> A 10% platform commission applies to all purchases.
+              </p>
+              
+<button class="btn btn-primary btn-lg btn-block" onclick="checkout(event)">Proceed to Checkout</button>
+             </div>
+           </div>
+         </div>
+       </div>
+    </div>
+  </main>
+
+   <script>
+    function updateTotals() {
+      const cart = getCart()
+      const subtotal = cart.reduce((sum, item) => sum + Number(item.price), 0)
+      const donation = document.getElementById('donation-toggle').checked ? 500 : 0
+      const total = subtotal + donation
+      document.getElementById('cart-subtotal').textContent = 'MWK ' + subtotal.toLocaleString('en-MW')
+      document.getElementById('cart-donation').textContent = 'MWK ' + donation.toLocaleString('en-MW')
+      document.getElementById('cart-total').textContent = 'MWK ' + total.toLocaleString('en-MW')
+    }
+
+    function checkout(event) {
+      event.preventDefault()
+      
+      const cart = getCart()
+      if (cart.length === 0) {
+        showToast('Your cart is empty', 'error')
+        return
+      }
+      
+      const subtotal = getCartTotal()
+      const donation = document.getElementById('donation-toggle').checked ? 500 : 0
+      const total = subtotal + donation
+      
+      proceedToPayment(total, 'purchase')
+    }
+
+    async function proceedToPayment(amount, type) {
+      try {
+        const user = await getUser()
+        const name = user?.user_metadata?.full_name || user?.email || 'Customer'
+        
+        if (typeof PaychanguCheckout === 'undefined') {
+          showToast('Payment provider not loaded. Please refresh the page.', 'error')
+          return
+        }
+        
+        PaychanguCheckout({
+public_key: "pub-live-Bw2q0aHRVXfhpyLcbQkivbI0tmouqbiJ",
+          tx_ref: type.toUpperCase() + "-" + Date.now(),
+          amount: amount,
+          currency: "MWK",
+          callback_url: "https://bookhive-malawi.vercel.app/success.html?type=" + type,
+          return_url: "https://bookhive-malawi.vercel.app/success.html?type=" + type,
+          customer: {
+            email: user?.email || 'customer@bookhive.com',
+            first_name: name.split(' ')[0] || 'Customer',
+            last_name: name.split(' ').slice(1).join(' ') || ''
+          },
+          customization: {
+            title: type === 'donation' ? "BookHive Donation" : "BookHive Purchase",
+            description: type === 'donation' ? "Supporting literacy in Malawi" : "Your book purchase"
+          },
+          meta: {
+            type: type,
+            cart_items: JSON.stringify(getCart())
+          }
+        })
+      } catch (err) {
+        console.error('Payment error:', err)
+        showToast('Payment failed. Please try again.', 'error')
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+      updateTotals()
+      updateCartBadge()
+      loadCartItems()
+    })
+
+    function loadCartItems() {
+      const cart = getCart()
+      const container = document.getElementById('cart-items')
+      const emptyState = document.getElementById('cart-empty')
+      
+      if (cart.length === 0) {
+        container.style.display = 'none'
+        emptyState.style.display = 'block'
+        return
+      }
+      
+      container.style.display = 'block'
+      emptyState.style.display = 'none'
+      container.innerHTML = ''
+      
+      cart.forEach(item => {
+        const div = document.createElement('div')
+        div.className = 'book-card mb-2'
+        div.innerHTML = `
+          <div style="display: flex; gap: 1rem; align-items: center;">
+            <div class="book-cover-area" style="width: 80px; height: 100px; font-size: 1.5rem;">
+              <i class="ti ti-book"></i>
+            </div>
+            <div class="book-card-body" style="flex: 1;">
+              <h3 class="book-title">${item.title}</h3>
+              <p class="book-author">${item.author}</p>
+              <div class="book-card-footer">
+                <span class="book-price">${formatPrice(item.price)}</span>
+              </div>
+            </div>
+          </div>
+        `
+        container.appendChild(div)
+      })
+    }
+  </script>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a href="index.html" class="logo">Book<span>Hive</span></a>
+          <p class="footer-tagline">Knowledge lives here. Your premier marketplace for books in Malawi.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Quick Links</h4>
+          <div class="footer-links">
+            <a href="index.html" class="footer-link">Home</a>
+            <a href="shop.html" class="footer-link">Browse Books</a>
+            <a href="donate.html" class="footer-link">Donate</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Contact</h4>
+          <div class="footer-links">
+            <a href="https://wa.me/265887942211" class="footer-link">WhatsApp Support</a>
+            <a href="mailto:kambirinyawellington@gmail.com" class="footer-link">Email Us</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2024 BookHive. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

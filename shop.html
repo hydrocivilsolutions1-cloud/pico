@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookHive — Browse Books</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap"
+    rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      const hamburger = document.getElementById('hamburger')
+      const mobileMenu = document.getElementById('mobile-menu')
+
+      if (hamburger && mobileMenu) {
+        hamburger.addEventListener('click', () => {
+          mobileMenu.classList.toggle('open')
+          hamburger.classList.toggle('open')
+        })
+
+        mobileMenu.addEventListener('click', function (e) {
+          const links = e.target.closest('.nav-link')
+          if (links) {
+            mobileMenu.classList.remove('open')
+            hamburger.classList.remove('open')
+          }
+        })
+      }
+    })
+  </script>
+  <script src="supabase.js"></script>
+  <script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <header>
+    <nav class="navbar">
+      <div class="container">
+        <div class="navbar-inner">
+          <a href="index.html" class="logo">Book<span>Hive</span></a>
+          <div class="nav-links">
+            <a href="index.html" class="nav-link">Home</a>
+            <a href="shop.html" class="nav-link active">Browse</a>
+            <a href="donate.html" class="nav-link">Donate</a>
+          </div>
+          <div class="nav-actions">
+            <a href="cart.html" class="cart-btn" aria-label="Cart"><i class="ti ti-shopping-cart"
+                style="margin-right: 0.25rem;"></i> <span class="cart-badge">0</span></a>
+            <a class="btn btn-outline btn-sm" href="auth.html">Login</a>
+            <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="shop.html" class="nav-link">Browse</a>
+        <a href="donate.html" class="nav-link">Donate</a>
+        <a href="auth.html" class="nav-link">Login</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-content">
+    <section class="hero" style="padding: 2rem 1rem;">
+      <div class="container">
+        <h1>Browse Books</h1>
+        <p class="hero-subtitle">Find your next great read from our collection.</p>
+        <div class="search-wrapper">
+          <div class="search-bar">
+            <input type="text" id="search-input" placeholder="Search books by title or author...">
+          </div>
+          <button class="btn btn-primary" onclick="searchBooks()">Search</button>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="filter-toggle-btn" onclick="toggleFilters()">
+        <i class="ti ti-filter" style="margin-right: 0.25rem;"></i> <span>Filters</span>
+        <span class="tag tag-sky" id="filter-count">0</span>
+      </div>
+
+      <div class="browse-layout">
+        <aside class="filters-panel" id="filters-panel">
+          <div class="card">
+            <div class="section-card-header">
+              <h3>Filters</h3>
+              <a href="#" class="view-all" onclick="clearFilters(); return false;">Clear all</a>
+            </div>
+            <div class="section-card-body" style="padding-top: 0;">
+              <div class="form-group">
+                <label class="form-label filter-label">Format</label>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                  <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="radio" name="format" value="" checked> <span>All</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="radio" name="format" value="digital"> <span>Digital</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="radio" name="format" value="physical"> <span>Physical</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="radio" name="format" value="both"> <span>Both</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label filter-label">Price Range (MWK)</label>
+                <div style="display: flex; gap: 0.5rem;">
+                  <input type="number" id="min-price" class="form-input" placeholder="Min">
+                  <input type="number" id="max-price" class="form-input" placeholder="Max">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label filter-label">Minimum Rating</label>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                  <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="radio" name="rating" value=""> <span>Any</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="radio" name="rating" value="4"> <span>4+ stars</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="radio" name="rating" value="3"> <span>3+ stars</span>
+                  </label>
+                  <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="radio" name="rating" value="2"> <span>2+ stars</span>
+                  </label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label filter-label">Categories</label>
+                <div id="category-filters" style="max-height: 200px; overflow-y: auto;">
+                  <div class="skeleton" style="height: 20px; margin-bottom: 0.5rem;"></div>
+                  <div class="skeleton" style="height: 20px; margin-bottom: 0.5rem;"></div>
+                  <div class="skeleton" style="height: 20px;"></div>
+                </div>
+              </div>
+
+              <button class="btn btn-outline btn-block" onclick="clearFilters()">Clear All Filters</button>
+            </div>
+          </div>
+        </aside>
+
+        <div class="results-area">
+          <div class="results-bar">
+            <span id="results-info">Loading...</span>
+            <select id="sort-select" class="form-input" style="width: auto; max-width: 180px;">
+              <option value="newest">Newest</option>
+              <option value="price-low">Price: Low–High</option>
+              <option value="price-high">Price: High–Low</option>
+              <option value="bestselling">Bestselling</option>
+              <option value="top-rated">Top Rated</option>
+            </select>
+          </div>
+
+          <div class="books-grid" id="books-grid">
+            <div class="skeleton" style="height: 240px; border-radius: 14px;"></div>
+            <div class="skeleton" style="height: 240px; border-radius: 14px;"></div>
+            <div class="skeleton" style="height: 240px; border-radius: 14px;"></div>
+            <div class="skeleton" style="height: 240px; border-radius: 14px;"></div>
+          </div>
+
+          <div style="text-align: center; margin-top: 2rem; display: none;" id="load-more">
+            <button class="btn btn-outline" onclick="loadMore()">Load More</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a href="index.html" class="logo">Book<span>Hive</span></a>
+          <p class="footer-tagline">Knowledge lives here. Your premier marketplace for books in Malawi.</p>
+          <p class="footer-desc">BookHive connects readers with writers and second-hand book sellers across Malawi.
+            Discover, buy, and sell books easily.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Quick Links</h4>
+          <div class="footer-links">
+            <a href="index.html" class="footer-link">Home</a>
+            <a href="shop.html" class="footer-link">Browse Books</a>
+            <a href="donate.html" class="footer-link">Donate</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Categories</h4>
+          <div class="footer-links">
+            <a href="shop.html?category=fiction" class="footer-link">Fiction</a>
+            <a href="shop.html?category=education" class="footer-link">Education</a>
+            <a href="shop.html?category=science" class="footer-link">Science</a>
+            <a href="shop.html?category=business" class="footer-link">Business</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Contact</h4>
+          <div class="footer-links">
+            <a href="https://wa.me/265887942211" class="footer-link">WhatsApp Support</a>
+            <a href="mailto:kambirinyawellington@gmail.com" class="footer-link">Email Us</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2024 BookHive. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+
+</html>

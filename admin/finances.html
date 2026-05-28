@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookHive — Admin Finances</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script defer src="admin.js"></script>
+  <script defer src="../app.js"></script>
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header>
+    <nav class="navbar">
+      <div class="container">
+        <div class="navbar-inner">
+          <a href="../index.html" class="logo">Book<span>Hive</span></a>
+          <div class="nav-links">
+            <a href="../index.html" class="nav-link">Home</a>
+            <a href="../shop.html" class="nav-link">Browse</a>
+            <a href="../donate.html" class="nav-link">Donate</a>
+          </div>
+          <div class="nav-actions">
+            <a class="btn btn-outline btn-sm" href="../auth.html">Login</a>
+            <button class="hamburger" aria-label="Toggle menu">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="../index.html" class="nav-link">Home</a>
+        <a href="../shop.html" class="nav-link">Browse</a>
+        <a href="../donate.html" class="nav-link">Donate</a>
+        <a href="../auth.html" class="nav-link">Login</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      <div class="settings-layout">
+        <aside class="settings-sidebar">
+          <p class="sidebar-heading">Admin</p>
+          <nav>
+            <a href="index.html" class="settings-link">
+              <span class="slink-icon"><i class="ti ti-home"></i></span> Dashboard
+            </a>
+            <a href="users.html" class="settings-link">
+              <span class="slink-icon"><i class="ti ti-users"></i></span> Users
+            </a>
+            <a href="books.html" class="settings-link">
+              <span class="slink-icon"><i class="ti ti-book"></i></span> Books
+            </a>
+            <a href="orders.html" class="settings-link">
+              <span class="slink-icon"><i class="ti ti-shopping-cart"></i></span> Orders
+            </a>
+            <a href="finances.html" class="settings-link active">
+              <span class="slink-icon"><i class="ti ti-coin"></i></span> Finances
+            </a>
+            <a href="sellers.html" class="settings-link">
+              <span class="slink-icon"><i class="ti ti-star"></i></span> Sellers
+            </a>
+            <a href="reviews.html" class="settings-link">
+              <span class="slink-icon"><i class="ti ti-message"></i></span> Reviews
+            </a>
+            <a href="categories.html" class="settings-link">
+              <span class="slink-icon"><i class="ti ti-tag"></i></span> Categories
+            </a>
+            <a href="settings.html" class="settings-link">
+              <span class="slink-icon"><i class="ti ti-settings"></i></span> Settings
+            </a>
+          </nav>
+          <p class="sidebar-heading">Account</p>
+          <nav>
+            <a href="#" onclick="logout(); return false;" class="settings-link">
+              <span class="slink-icon"><i class="ti ti-logout"></i></span> Logout
+            </a>
+          </nav>
+        </aside>
+
+        <div class="settings-content">
+          <section class="settings-section active">
+            <div class="section-card">
+              <div class="section-card-header">
+                <h2>Finances</h2>
+                <p class="section-card-desc">Transactions, donations, and payout management</p>
+              </div>
+              <div class="section-card-body">
+                <div class="books-grid">
+                  <div class="card">
+                    <div class="stat-number" id="stat-revenue" style="color: var(--green-accent);">-</div>
+                    <div class="stat-label">Total Revenue</div>
+                  </div>
+                  <div class="card">
+                    <div class="stat-number" id="stat-commission" style="color: var(--sky-400);">-</div>
+                    <div class="stat-label">Commission (10%)</div>
+                  </div>
+                  <div class="card">
+                    <div class="stat-number" id="stat-donations" style="color: var(--amber-accent);">-</div>
+                    <div class="stat-label">Total Donations</div>
+                  </div>
+                  <div class="card">
+                    <div class="stat-number" id="stat-pending" style="color: var(--red-accent);">-</div>
+                    <div class="stat-label">Pending Payouts</div>
+                  </div>
+                </div>
+                
+                <h3 style="margin: 1.5rem 0 1rem;">Transactions</h3>
+                <table class="orders-table">
+                  <thead>
+                    <tr>
+                      <th>Reference</th>
+                      <th>Type</th>
+                      <th>Amount</th>
+                      <th>Commission</th>
+                      <th>User</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody id="transactions-body">
+                    <tr><td colspan="7" class="text-center">Loading...</td></tr>
+                  </tbody>
+                </table>
+                
+                <h3 style="margin: 1.5rem 0 1rem;">Donations</h3>
+                <table class="orders-table">
+                  <thead>
+                    <tr>
+                      <th>Donor</th>
+                      <th>Amount</th>
+                      <th>Message</th>
+                      <th>Date</th>
+                    </tr>
+                  </thead>
+                  <tbody id="donations-body">
+                    <tr><td colspan="4" class="text-center">Loading...</td></tr>
+                  </tbody>
+                </table>
+                
+                <h3 style="margin: 1.5rem 0 1rem;">Payout Requests</h3>
+                <table class="orders-table">
+                  <thead>
+                    <tr>
+                      <th>Seller</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                      <th>Date</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="payouts-body">
+                    <tr><td colspan="5" class="text-center">Loading...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a href="../index.html" class="logo">Book<span>Hive</span></a>
+          <p class="footer-tagline">Knowledge lives here. Your premier marketplace for books in Malawi.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Quick Links</h4>
+          <div class="footer-links">
+            <a href="../index.html" class="footer-link">Home</a>
+            <a href="../shop.html" class="footer-link">Browse Books</a>
+            <a href="../donate.html" class="footer-link">Donate</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Contact</h4>
+          <div class="footer-links">
+            <a href="https://wa.me/265887942211" class="footer-link">WhatsApp Support</a>
+            <a href="mailto:kambirinyawellington@gmail.com" class="footer-link">Email Us</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2024 BookHive. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

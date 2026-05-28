@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookHive - Payment Successful</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.38.0/tabler-icons.min.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <script defer src="app.js"></script>
+</head>
+
+<body style="background-color: var(--navy-800); min-height: 100vh; padding: 2rem 1rem;">
+  <script>
+    document.addEventListener('DOMContentLoaded', async function () {
+      initPage()
+
+      const urlParams = new URLSearchParams(window.location.search)
+      const orderId = urlParams.get('order_id')
+      const type = urlParams.get('type')
+
+      if (type === 'donation') {
+        document.getElementById('donation-success').style.display = 'block'
+        document.getElementById('purchase-success').style.display = 'none'
+      } else if (orderId) {
+        document.getElementById('donation-success').style.display = 'none'
+        document.getElementById('purchase-success').style.display = 'block'
+        await loadOrderDetails(orderId)
+      } else {
+        document.getElementById('purchase-success').style.display = 'block'
+        document.getElementById('donation-success').style.display = 'none'
+        loadCartOrder()
+      }
+    })
+
+    function loadCartOrder() {
+      const cart = getCart()
+      const container = document.getElementById('order-items')
+      container.textContent = ''
+
+      if (cart.length === 0) {
+        document.getElementById('order-total').textContent = 'MWK 0'
+        return
+      }
+
+      let total = 0
+      cart.forEach(item => {
+        total += Number(item.price)
+        const div = document.createElement('div')
+        div.className = 'card mb-2'
+        const flex = document.createElement('div');
+        flex.style.display = 'flex'; flex.style.justifyContent = 'space-between';
+        const info = document.createElement('div');
+        const h4 = document.createElement('h4');
+        h4.className = 'item-title';
+        h4.textContent = item.title;
+        info.appendChild(h4);
+        const badge = document.createElement('span');
+        badge.className = 'badge badge-secondary';
+        badge.textContent = item.format;
+        info.appendChild(badge);
+        flex.appendChild(info);
+        div.appendChild(flex);
+        container.appendChild(div)
+      })
+
+      document.getElementById('order-total').textContent = formatPrice(total)
+      container.classList.remove('skeleton')
+    }
+
+    async function loadOrderDetails(orderId) {
+      const { data: order } = await supabaseClient
+        .from('orders')
+        .select('*, order_items(*, books(title, format, seller_id))')
+        .eq('id', orderId)
+        .single()
+
+      if (!order) return
+
+      document.getElementById('order-total').textContent = formatPrice(order.total_amount)
+
+      const itemsContainer = document.getElementById('order-items')
+      itemsContainer.textContent = ''
+
+      for (const item of order.order_items || []) {
+        const { data: seller } = await supabaseClient
+          .from('users')
+          .select('full_name, avatar_url, whatsapp')
+          .eq('id', item.seller_id)
+          .single()
+
+        const div = document.createElement('div')
+        div.className = 'card mb-2'
+
+        const flex = document.createElement('div');
+        flex.style.display = 'flex';
+        flex.style.justifyContent = 'space-between';
+        flex.style.alignItems = 'center';
+
+        const info = document.createElement('div');
+        const h4 = document.createElement('h4');
+        h4.style.fontFamily = 'var(--font-heading)';
+        h4.textContent = item.books?.title || 'Unknown Title';
+
+        const badge = document.createElement('span');
+        badge.className = 'badge badge-secondary';
+        badge.textContent = item.format === 'digital' ? 'Digital' : item.format === 'physical' ? 'Physical' : 'Both';
+
+        info.append(h4, badge);
+
+        const actions = document.createElement('div');
+        actions.style.textAlign = 'right';
+
+        const priceDiv = document.createElement('div');
+        priceDiv.textContent = formatPrice(item.price);
+        actions.appendChild(priceDiv);
+
+        if (item.format === 'digital') {
+          const btn = document.createElement('button');
+          btn.className = 'btn btn-primary btn-icon';
+          btn.innerHTML = '<i class="ti ti-download"></i>';
+          btn.onclick = () => downloadBook(item.books.id);
+          actions.appendChild(btn);
+        } else {
+          const waLink = document.createElement('a');
+          waLink.className = 'btn btn-outline btn-icon';
+          const phone = (seller?.whatsapp || '887942211').replace(/[^0-9]/g, '').replace(/^265/, '');
+          const bookTitle = item.books?.title || 'a book';
+          const message = encodeURIComponent(`Hi, I purchased '${bookTitle}' on BookHive. Order #${orderId}`);
+          waLink.href = `https://wa.me/265${phone}?text=${message}`;
+          waLink.innerHTML = '<i class="ti ti-whatsapp"></i>';
+          actions.appendChild(waLink);
+        }
+
+        flex.append(info, actions);
+        div.appendChild(flex);
+        itemsContainer.appendChild(div)
+      }
+    }
+
+    async function downloadBook(bookId) {
+      const { data } = await supabaseClient
+        .from('books')
+        .select('pdf_url')
+        .eq('id', bookId)
+        .single()
+
+      if (data?.pdf_url) {
+        window.open(data.pdf_url, '_blank')
+      }
+    }
+  </script>
+
+  <main class="main-content" style="max-width: 600px; margin: 0 auto;">
+    <!-- Purchase Success -->
+    <div id="purchase-success">
+      <div class="flex-center" style="flex-direction: column; text-align: center; color: var(--color-white);">
+        <div style="font-size: 4rem; color: var(--sky-400); margin-bottom: 1rem;">
+          <i class="ti ti-circle-check"></i>
+        </div>
+        <h1 class="hero-title" style="color: var(--white); margin-bottom: 1rem;">Payment Successful!</h1>
+        <p class="hero-subtitle" style="color: var(--text-muted);">Thank you for your purchase.</p>
+      </div>
+
+      <div class="card mt-3" style="background-color: var(--navy-500);">
+        <h3 style="font-family: var(--font-display); margin-bottom: 1rem; color: var(--white);">Order Summary</h3>
+        <div id="order-items">
+          <div class="skeleton" style="height: 60px; border-radius: 8px; margin-bottom: 1rem;"></div>
+        </div>
+
+        <div
+          style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border-subtle); text-align: right;">
+          <strong>Total: <span id="order-total" style="color: var(--sky-400);">MWK 0</span></strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Donation Success -->
+    <div id="donation-success" style="display: none;">
+      <div class="flex-center" style="flex-direction: column; text-align: center; color: var(--white);">
+        <div style="font-size: 4rem; color: var(--sky-400); margin-bottom: 1rem;">
+          <i class="ti ti-circle-check"></i>
+        </div>
+        <h1 class="hero-title" style="color: var(--white); margin-bottom: 1rem;">Thank You for Donating!</h1>
+        <p class="hero-subtitle" style="color: var(--text-muted);">Your support helps spread knowledge across Malawi.
+        </p>
+      </div>
+
+      <div class="card mt-3" style="background-color: var(--navy-500); text-align: center;">
+        <i class="ti ti-heart" style="font-size: 3rem; color: var(--sky-400); margin-bottom: 1rem;"></i>
+        <p style="margin-bottom: 1rem; color: var(--text-body);">Your donation has been added to our donor wall.</p>
+        <a href="index.html" class="btn btn-primary">Continue Shopping</a>
+      </div>
+    </div>
+  </main>
+</body>
+
+</html>
+
+</html>

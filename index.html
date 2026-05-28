@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookHive — Home</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const hamburger = document.getElementById('hamburger')
+    const mobileMenu = document.getElementById('mobile-menu')
+    
+    if (hamburger && mobileMenu) {
+      hamburger.addEventListener('click', () => {
+        mobileMenu.classList.toggle('open')
+        hamburger.classList.toggle('open')
+      })
+      
+      mobileMenu.addEventListener('click', function(e) {
+        const links = e.target.closest('.nav-link')
+        if (links) {
+          mobileMenu.classList.remove('open')
+          hamburger.classList.remove('open')
+        }
+      })
+    }
+  })
+</script>
+<script src="supabase.js"></script>
+<script defer src="app.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav class="navbar">
+      <div class="container">
+        <div class="navbar-inner">
+          <a href="index.html" class="logo">Book<span>Hive</span></a>
+          <div class="nav-links">
+            <a href="index.html" class="nav-link active">Home</a>
+            <a href="shop.html" class="nav-link">Browse</a>
+            <a href="donate.html" class="nav-link">Donate</a>
+          </div>
+          <div class="nav-actions">
+            <a href="cart.html" class="cart-btn" aria-label="Cart"><i class="ti ti-shopping-cart" style="margin-right: 0.25rem;"></i> <span class="cart-badge">0</span></a>
+            <a class="btn btn-outline btn-sm" href="auth.html">Login</a>
+            <button class="hamburger" id="hamburger" aria-label="Toggle menu">
+              <span></span><span></span><span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="mobile-menu" id="mobile-menu">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="shop.html" class="nav-link">Browse</a>
+        <a href="donate.html" class="nav-link">Donate</a>
+        <a href="auth.html" class="nav-link">Login</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="main-content">
+    <section class="hero">
+      <div class="container">
+        <div class="hero-content">
+          <span class="tag tag-sky"><i class="ti ti-book" style="margin-right: 0.25rem;"></i> Malawi's Book Marketplace</span>
+          <h1>Knowledge lives here</h1>
+          <p class="hero-subtitle">Discover, buy, and sell books. Support literacy in Malawi.</p>
+          <div class="search-wrapper">
+            <div class="search-bar">
+              <input type="text" id="search-input" placeholder="Search books by title or author..." onkeypress="if(event.key==='Enter') searchBooks()">
+            </div>
+            <button class="btn btn-primary" onclick="searchBooks()">Search</button>
+          </div>
+          <div class="hero-buttons">
+            <a href="shop.html" class="btn btn-primary">Browse Books</a>
+            <a href="auth.html" class="btn btn-outline">Sell Your Books</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats-bar">
+      <div class="container">
+        <div class="stats-grid">
+          <div>
+            <div class="stat-number" id="stats-books">-</div>
+            <div class="stat-label">Total Books</div>
+          </div>
+          <div>
+            <div class="stat-number" id="stats-sellers">-</div>
+            <div class="stat-label">Total Sellers</div>
+          </div>
+          <div>
+            <div class="stat-number" id="stats-readers">-</div>
+            <div class="stat-label">Total Readers</div>
+          </div>
+          <div>
+            <div class="stat-number" id="stats-sales">-</div>
+            <div class="stat-label">Books Sold</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Featured Books</h2>
+          <a href="shop.html" class="view-all">View all →</a>
+        </div>
+        <div class="horizontal-scroll" id="featured-books">
+          <div class="skeleton" style="width: 155px; height: 240px; border-radius: 14px;"></div>
+          <div class="skeleton" style="width: 155px; height: 240px; border-radius: 14px;"></div>
+          <div class="skeleton" style="width: 155px; height: 240px; border-radius: 14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <h2>Browse Categories</h2>
+          <a href="shop.html" class="view-all">View all →</a>
+        </div>
+        <div class="categories-grid" id="categories-grid">
+          <div class="skeleton" style="height: 100px; border-radius: 14px;"></div>
+          <div class="skeleton" style="height: 100px; border-radius: 14px;"></div>
+          <div class="skeleton" style="height: 100px; border-radius: 14px;"></div>
+          <div class="skeleton" style="height: 100px; border-radius: 14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>New Arrivals</h2>
+          <a href="shop.html" class="view-all">View all →</a>
+        </div>
+        <div class="horizontal-scroll" id="new-arrivals">
+          <div class="skeleton" style="width: 155px; height: 240px; border-radius: 14px;"></div>
+          <div class="skeleton" style="width: 155px; height: 240px; border-radius: 14px;"></div>
+          <div class="skeleton" style="width: 155px; height: 240px; border-radius: 14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <h2>Bestsellers</h2>
+          <a href="shop.html" class="view-all">View all →</a>
+        </div>
+        <div class="horizontal-scroll" id="bestsellers">
+          <div class="skeleton" style="width: 155px; height: 240px; border-radius: 14px;"></div>
+          <div class="skeleton" style="width: 155px; height: 240px; border-radius: 14px;"></div>
+          <div class="skeleton" style="width: 155px; height: 240px; border-radius: 14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-header">
+          <h2>Recent Supporters</h2>
+          <a href="donate.html" class="view-all">View all →</a>
+        </div>
+        <div class="horizontal-scroll" id="donor-wall">
+          <div class="skeleton" style="width: 220px; height: 120px; border-radius: 14px;"></div>
+          <div class="skeleton" style="width: 220px; height: 120px; border-radius: 14px;"></div>
+          <div class="skeleton" style="width: 220px; height: 120px; border-radius: 14px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="donate-cta">
+      <div class="container">
+        <div class="donate-banner">
+          <h2>Support Literacy in Malawi</h2>
+          <p>Your donations help us bring more books to readers across the country.</p>
+          <a href="donate.html" class="btn btn-primary btn-lg">Donate Now</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a href="index.html" class="logo">Book<span>Hive</span></a>
+          <p class="footer-tagline">Knowledge lives here. Your premier marketplace for books in Malawi.</p>
+          <p class="footer-desc">BookHive connects readers with writers and second-hand book sellers across Malawi. Discover, buy, and sell books easily.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Quick Links</h4>
+          <div class="footer-links">
+            <a href="index.html" class="footer-link">Home</a>
+            <a href="shop.html" class="footer-link">Browse Books</a>
+            <a href="donate.html" class="footer-link">Donate</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Categories</h4>
+          <div class="footer-links">
+            <a href="shop.html?category=fiction" class="footer-link">Fiction</a>
+            <a href="shop.html?category=education" class="footer-link">Education</a>
+            <a href="shop.html?category=science" class="footer-link">Science</a>
+            <a href="shop.html?category=business" class="footer-link">Business</a>
+          </div>
+        </div>
+        <div class="footer-col">
+          <h4>Contact</h4>
+          <div class="footer-links">
+            <a href="https://wa.me/265887942211" class="footer-link">WhatsApp Support</a>
+            <a href="mailto:kambirinyawellington@gmail.com" class="footer-link">Email Us</a>
+          </div>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <p>&copy; 2024 BookHive. All rights reserved.</p>
+      </div>
+    </div>
+  </footer>
+</body>
+<script>
+  document.addEventListener('DOMContentLoaded', async function() {
+    loadStats()
+    loadFeaturedBooks()
+    loadCategories()
+    loadNewArrivals()
+    loadBestsellers()
+    loadDonorWall()
+    initStatsCounter()
+  })
+  
+  async function loadStats() {
+    const { count: booksCount } = await supabaseClient.from('books').select('*', { count: 'exact' }).eq('status', 'approved')
+    const { count: sellersCount } = await supabaseClient.from('users').select('*', { count: 'exact' }).eq('role', 'seller')
+    const { count: readersCount } = await supabaseClient.from('users').select('*', { count: 'exact' }).eq('role', 'buyer')
+    const { data: salesData } = await supabaseClient.from('books').select('total_sales').eq('status', 'approved')
+    const totalSales = salesData?.reduce((sum, b) => sum + (b.total_sales || 0), 0) || 0
+    
+    document.getElementById('stats-books').textContent = booksCount?.toLocaleString('en-MW') || '0'
+    document.getElementById('stats-sellers').textContent = sellersCount?.toLocaleString('en-MW') || '0'
+    document.getElementById('stats-readers').textContent = readersCount?.toLocaleString('en-MW') || '0'
+    document.getElementById('stats-sales').textContent = totalSales?.toLocaleString('en-MW') || '0'
+  }
+  
+  async function loadFeaturedBooks() {
+    const { data: books } = await supabaseClient
+      .from('books')
+      .select('*, categories(name)')
+      .eq('featured', true)
+      .eq('status', 'approved')
+      .limit(10)
+    
+    const container = document.getElementById('featured-books')
+    container.innerHTML = ''
+    if (books && books.length > 0) {
+      books.forEach(book => {
+        container.appendChild(createBookCard(book))
+      })
+    }
+  }
+  
+  async function loadCategories() {
+    const { data: categories } = await supabaseClient
+      .from('categories')
+      .select('*')
+      .eq('visible', true)
+    
+    const container = document.getElementById('categories-grid')
+    container.innerHTML = ''
+    if (categories && categories.length > 0) {
+      categories.forEach(cat => {
+        const card = document.createElement('a')
+        card.href = 'shop.html?category=' + cat.slug
+        card.className = 'category-card'
+        card.innerHTML = `
+          <div class="category-icon"><i class="${cat.icon || 'ti-book'}"></i></div>
+          <div class="category-label">${cat.name}</div>
+        `
+        container.appendChild(card)
+      })
+    }
+  }
+  
+  async function loadNewArrivals() {
+    const { data: books } = await supabaseClient
+      .from('books')
+      .select('*, categories(name)')
+      .eq('status', 'approved')
+      .order('created_at', { ascending: false })
+      .limit(8)
+    
+    const container = document.getElementById('new-arrivals')
+    container.innerHTML = ''
+    if (books && books.length > 0) {
+      books.forEach(book => {
+        container.appendChild(createBookCard(book))
+      })
+    }
+  }
+  
+  async function loadBestsellers() {
+    const { data: books } = await supabaseClient
+      .from('books')
+      .select('*, categories(name)')
+      .eq('status', 'approved')
+      .order('total_sales', { ascending: false })
+      .limit(8)
+    
+    const container = document.getElementById('bestsellers')
+    container.innerHTML = ''
+    if (books && books.length > 0) {
+      books.forEach(book => {
+        container.appendChild(createBookCard(book))
+      })
+    }
+  }
+  
+  async function loadDonorWall() {
+    const { data: donations } = await supabaseClient
+      .from('donations')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(6)
+    
+    const container = document.getElementById('donor-wall')
+    container.innerHTML = ''
+    if (donations && donations.length > 0) {
+      const wrapper = document.createElement('div')
+      wrapper.className = 'donor-wall-grid'
+      donations.forEach(donation => {
+        const card = document.createElement('div')
+        card.className = 'donor-card'
+        card.innerHTML = `
+          <div class="donor-name">${donation.anonymous ? 'Anonymous' : donation.donor_name}</div>
+          <div class="donor-message">${formatPrice(donation.amount)}</div>
+          ${donation.message ? `<div class="donor-message" style="font-size: 0.8rem;">${donation.message}</div>` : ''}
+          <div class="donor-date">${formatDate(donation.created_at)}</div>
+        `
+        wrapper.appendChild(card)
+      })
+      container.appendChild(wrapper)
+    }
+  }
+  
+  function searchBooks() {
+    const query = document.getElementById('search-input').value.trim()
+    if (query) {
+      window.location.href = 'shop.html?search=' + encodeURIComponent(query)
+    }
+  }
+  
+  function initStatsCounter() {
+    const statNumbers = document.querySelectorAll('.stat-number')
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          const target = entry.target
+          const finalValue = parseInt(target.textContent.replace(/[^0-9]/g, '')) || 0
+          let count = 0
+          const duration = 1800
+          const increment = finalValue / (duration / 16)
+          
+          target.textContent = '0'
+          target.style.opacity = '0'
+          target.style.transform = 'translateY(20px)'
+          
+          setTimeout(() => {
+            const timer = setInterval(() => {
+              count += increment
+              if (count >= finalValue) {
+                clearInterval(timer)
+                target.textContent = finalValue.toLocaleString('en-MW')
+                target.style.opacity = '1'
+                target.style.transform = 'translateY(0)'
+              } else {
+                target.textContent = Math.floor(count).toLocaleString('en-MW')
+              }
+            }, 16)
+          }, 200)
+          
+          observer.unobserve(entry.target)
+        }
+      })
+    }, { threshold: 0.3 })
+    
+    statNumbers.forEach(el => observer.observe(el))
+  }
+</script>
+</html>

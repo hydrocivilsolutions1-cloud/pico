@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BookHive - Login / Register</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.38.0/tabler-icons.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .tabs {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 0.875rem 1.5rem;
+      background: none;
+      border: none;
+      font-family: var(--font-display);
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s ease;
+      font-size: 0.95rem;
+    }
+
+    .tab.active {
+      color: var(--white);
+      border-bottom-color: var(--sky-400);
+    }
+
+    .auth-form {
+      display: none;
+    }
+
+    .auth-form.active {
+      display: block;
+    }
+  </style>
+</head>
+
+<body
+  style="background: var(--navy-800); min-height: 100vh; padding: 3rem 1rem; display: flex; align-items: center; justify-content: center;">
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      setupPasswordToggles()
+
+      getUser().then(user => {
+        if (user) window.location.href = 'dashboard.html'
+      })
+    })
+
+    function setupPasswordToggles() {
+      document.querySelectorAll('.password-toggle').forEach(btn => {
+        btn.addEventListener('click', function () {
+          const input = this.previousElementSibling
+          const type = input.type === 'password' ? 'text' : 'password'
+          input.type = type
+          this.textContent = '';
+          const icon = document.createElement('i');
+          icon.className = type === 'password' ? 'ti ti-eye' : 'ti ti-eye-off';
+          this.appendChild(icon);
+        })
+      })
+    }
+
+    function showTab(tab) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'))
+      document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'))
+      document.querySelector('.tab[data-tab="' + tab + '"]').classList.add('active')
+      document.getElementById(tab + '-form').classList.add('active')
+    }
+
+    function showToast(message, type = 'info') {
+      let tc = document.querySelector('.toast-container')
+      if (!tc) { tc = document.createElement('div'); tc.className = 'toast-container'; document.body.appendChild(tc) }
+      const toast = document.createElement('div')
+      toast.className = 'toast ' + type
+      const inner = document.createElement('div')
+      inner.textContent = message
+      toast.appendChild(inner)
+      tc.appendChild(toast)
+      setTimeout(() => toast.remove(), 5000)
+    }
+
+    function showError(fieldId, message) {
+      const el = document.getElementById(fieldId + '-error')
+      if (el) { el.textContent = message; el.classList.add('show') }
+    }
+
+    function clearErrors(form) {
+      document.querySelectorAll('#' + form + '-form .form-error').forEach(el => el.classList.remove('show'))
+    }
+
+    function setLoading(btn, loading) {
+      if (loading) {
+        btn.disabled = true
+        btn.textContent = '';
+        const span = document.createElement('span');
+        span.className = 'spinner';
+        btn.appendChild(span);
+        btn.appendChild(document.createTextNode(' Loading...'));
+      } else {
+        btn.disabled = false
+        btn.textContent = btn.dataset.defaultText || 'Submit'
+      }
+    }
+
+    async function registerUser(event) {
+      event.preventDefault()
+      const fullName = document.getElementById('register-name').value.trim()
+      const email = document.getElementById('register-email').value.trim()
+      const password = document.getElementById('register-password').value
+      const confirmPassword = document.getElementById('register-confirm').value
+      const isSeller = document.getElementById('register-seller').checked
+
+      clearErrors('register')
+      let valid = true
+      if (!fullName) { showError('register-name', 'Full name is required'); valid = false }
+      if (!email || !email.includes('@')) { showError('register-email', 'Valid email required'); valid = false }
+      if (password.length < 6) { showError('register-password', 'Password min 6 chars'); valid = false }
+      if (password !== confirmPassword) { showError('register-confirm', 'Passwords match'); valid = false }
+      if (!valid) return
+
+      const btn = event.target.querySelector('button[type="submit"]')
+      setLoading(btn, true)
+
+      const result = await signUp(email, password, fullName, isSeller)
+      setLoading(btn, false)
+
+      if (!result.success) { showToast(result.error, 'error'); return }
+      showToast('Registration successful! Check your email.', 'success')
+      showTab('login')
+    }
+
+    async function loginUser(event) {
+      event.preventDefault()
+      const email = document.getElementById('login-email').value.trim()
+      const password = document.getElementById('login-password').value
+
+      clearErrors('login')
+      let valid = true
+      if (!email || !email.includes('@')) { showError('login-email', 'Valid email required'); valid = false }
+      if (!password) { showError('login-password', 'Password required'); valid = false }
+      if (!valid) return
+
+      const btn = event.target.querySelector('button[type="submit"]')
+      setLoading(btn, true)
+
+      const result = await signIn(email, password)
+      setLoading(btn, false)
+
+      if (!result.success) { showToast(result.error, 'error'); return }
+      window.location.href = getRedirectPath(result.profile)
+    }
+
+    async function forgotPassword() {
+      const email = document.getElementById('login-email').value.trim()
+      if (!email) { showToast('Enter your email first', 'error'); return }
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email)
+      if (error) showToast(error.message, 'error')
+      else showToast('Password reset email sent!', 'success')
+    }
+  </script>
+
+  <div class="auth-wrapper" style="max-width: 400px; width: 100%;">
+    <div class="card">
+      <div style="text-align: center; margin-bottom: 2.5rem;">
+        <h1 style="font-family: var(--font-display); color: var(--white); font-size: 2rem;">BookHive</h1>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="login" onclick="showTab('login')">Login</button>
+        <button class="tab" data-tab="register" onclick="showTab('register')">Register</button>
+      </div>
+
+      <form id="login-form" class="auth-form active" onsubmit="loginUser(event)">
+        <div class="form-group">
+          <label for="login-email" class="form-label">Email</label>
+          <input type="email" id="login-email" class="form-input" required autocomplete="email">
+          <div id="login-email-error" class="form-error"></div>
+        </div>
+
+        <div class="form-group password-wrapper">
+          <label for="login-password" class="form-label">Password</label>
+          <input type="password" id="login-password" class="form-input" required autocomplete="current-password">
+          <button type="button" class="password-toggle"><i class="ti ti-eye"></i></button>
+          <div id="login-password-error" class="form-error"></div>
+        </div>
+
+        <div style="text-align: right; margin-bottom: 1.5rem;">
+          <a href="#" onclick="forgotPassword(); return false;"
+            style="font-size: 0.875rem; color: var(--sky-400);">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;" data-default-text="Login">Login</button>
+      </form>
+
+      <form id="register-form" class="auth-form" onsubmit="registerUser(event)">
+        <div class="form-group">
+          <label for="register-name" class="form-label">Full Name</label>
+          <input type="text" id="register-name" class="form-input" required autocomplete="name">
+          <div id="register-name-error" class="form-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="register-email" class="form-label">Email</label>
+          <input type="email" id="register-email" class="form-input" required autocomplete="email">
+          <div id="register-email-error" class="form-error"></div>
+        </div>
+
+        <div class="form-group password-wrapper">
+          <label for="register-password" class="form-label">Password</label>
+          <input type="password" id="register-password" class="form-input" required autocomplete="new-password">
+          <button type="button" class="password-toggle"><i class="ti ti-eye"></i></button>
+          <div id="register-password-error" class="form-error"></div>
+        </div>
+
+        <div class="form-group password-wrapper">
+          <label for="register-confirm" class="form-label">Confirm Password</label>
+          <input type="password" id="register-confirm" class="form-input" required autocomplete="new-password">
+          <button type="button" class="password-toggle"><i class="ti ti-eye"></i></button>
+          <div id="register-confirm-error" class="form-error"></div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.25rem;">
+          <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.9rem;">
+            <input type="checkbox" id="register-seller">
+            <span>I want to sell books on BookHive</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;"
+          data-default-text="Register">Register</button>
+      </form>
+    </div>
+  </div>
+</body>
+
+</html>
